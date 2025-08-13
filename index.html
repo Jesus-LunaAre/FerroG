@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ferrogranos - Gestión de Salida de Camiones de Granos</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <nav class="navbar">
+      <div class="brand" title="Ferrogranos">
+        <svg class="brand-logo" viewBox="0 0 220 48" role="img">
+          <defs>
+            <linearGradient id="gText" x1="0" x2="1">
+              <stop offset="0%" stop-color="#16a34a"/>
+              <stop offset="100%" stop-color="#22c55e"/>
+            </linearGradient>
+            <linearGradient id="gText2" x1="0" x2="1">
+              <stop offset="0%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#fbbf24"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="116" cy="24" rx="95" ry="17" fill="none" stroke="#f59e0b" stroke-width="2.2" transform="rotate(-12 116 24)" opacity="0.9"/>
+          <text x="8" y="30" font-size="22" font-weight="700" font-family="Segoe UI, Roboto, Arial" fill="url(#gText)">FERRO</text>
+          <text x="95" y="30" font-size="22" font-weight="700" font-family="Segoe UI, Roboto, Arial" fill="url(#gText2)">GRANOS</text>
+        </svg>
+      </div>
+      <h1 class="title">Gestión de Salida de Camiones</h1>
+      <div class="tabs">
+        <button class="tab active" data-target="registro">1. Registro de Cargas</button>
+        <button class="tab" data-target="planificacion">2. Planificación de Salidas</button>
+        <button class="tab" data-target="camiones">3. Control de Camiones</button>
+        <button class="tab" data-target="dashboard">4. Dashboard</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="registro" class="section">
+      <div class="grid">
+        <div class="card col-8">
+          <h3>Registrar nueva carga</h3>
+          <form id="formCarga">
+            <div class="row">
+              <div class="field">
+                <label for="tipoGrano">Tipo de grano</label>
+                <select id="tipoGrano" required>
+                  <option value="">Seleccionar…</option>
+                  <option>Soja</option>
+                  <option>Maíz</option>
+                  <option>Trigo</option>
+                  <option>Girasol</option>
+                  <option>Sorgo</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="lote">Lote</label>
+                <input type="text" id="lote" placeholder="Ej: LOTE-2025-001" required />
+              </div>
+              <div class="field">
+                <label for="pesoBruto">Peso bruto (kg)</label>
+                <input type="number" id="pesoBruto" min="0" step="0.01" required />
+              </div>
+              <div class="field">
+                <label for="tara">Tara (kg)</label>
+                <input type="number" id="tara" min="0" step="0.01" required />
+              </div>
+              <div class="field full">
+                <label for="cliente">Cliente destino</label>
+                <input type="text" id="cliente" placeholder="Ej: Acopio La Rivera S.A." required />
+              </div>
+              <div class="field full">
+                <div class="actions">
+                  <button type="submit" class="btn primary">Guardar carga</button>
+                  <button type="reset" class="btn">Limpiar</button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="card col-4">
+          <h3>Resumen rápido</h3>
+          <p class="muted">Netos se calculan automáticamente: Peso neto = Bruto − Tara.</p>
+          <div class="kpis" style="grid-template-columns: repeat(1, 1fr);">
+            <div class="kpi">
+              <div class="label">Cargas pendientes</div>
+              <div class="value" id="kpiPendientes">0</div>
+              <div class="hint">Sin asignación o no despachadas</div>
+            </div>
+            <div class="kpi">
+              <div class="label">En tránsito</div>
+              <div class="value" id="kpiTransito">0</div>
+              <div class="hint">Camiones actualmente en ruta</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Entregadas</div>
+              <div class="value" id="kpiEntregadas">0</div>
+              <div class="hint">Cargas finalizadas</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="planificacion" class="section hidden">
+      <div class="card">
+        <h3>Planificación de salidas</h3>
+        <p class="muted">Asigne camión, conductor y fecha/hora de salida. Cambie el estado a "En tránsito" o "Entregado" según corresponda.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Grano</th>
+                <th>Lote</th>
+                <th>Peso neto (kg)</th>
+                <th>Camión</th>
+                <th>Conductor</th>
+                <th>Salida</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyPlan"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="camiones" class="section hidden">
+      <div class="grid">
+        <div class="card col-4">
+          <h3>Agregar camión</h3>
+          <form id="formCamion">
+            <div class="row">
+              <div class="field full">
+                <label for="placa">Placa</label>
+                <input type="text" id="placa" placeholder="Ej: ABC123" required />
+              </div>
+              <div class="field">
+                <label for="capacidad">Capacidad (kg)</label>
+                <input type="number" id="capacidad" min="0" step="1" required />
+              </div>
+              <div class="field">
+                <label for="estadoCamion">Estado</label>
+                <select id="estadoCamion" required>
+                  <option value="disponible">Disponible</option>
+                  <option value="en_uso">En uso</option>
+                  <option value="mantenimiento">Mantenimiento</option>
+                </select>
+              </div>
+              <div class="field full">
+                <div class="actions">
+                  <button class="btn primary" type="submit">Guardar camión</button>
+                  <button class="btn" type="reset">Limpiar</button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="card col-8">
+          <h3>Camiones</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Placa</th>
+                  <th>Capacidad (kg)</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyTrucks"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="dashboard" class="section hidden">
+      <div class="card">
+        <h3>Dashboard</h3>
+        <div class="grid" style="margin-bottom: 8px;">
+          <div class="col-12">
+            <div class="kpis">
+              <div class="kpi">
+                <div class="label">Pendientes</div>
+                <div class="value" id="dPendientes">0</div>
+              </div>
+              <div class="kpi">
+                <div class="label">En tránsito</div>
+                <div class="value" id="dTransito">0</div>
+              </div>
+              <div class="kpi">
+                <div class="label">Entregadas</div>
+                <div class="value" id="dEntregadas">0</div>
+              </div>
+              <div class="kpi">
+                <div class="label">Total neto (kg)</div>
+                <div class="value" id="dTotalNeto">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card filters-card">
+          <h3>Filtros de búsqueda</h3>
+          <form id="formFiltros">
+            <div class="filters-grid">
+              <div class="filter-group">
+                <label for="fCliente">Cliente</label>
+                <select id="fCliente">
+                  <option value="">Todos los clientes</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label for="fGrano">Tipo de grano</label>
+                <select id="fGrano">
+                  <option value="">Todos los granos</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label for="fDesde">Fecha desde</label>
+                <input type="date" id="fDesde" />
+              </div>
+              <div class="filter-group">
+                <label for="fHasta">Fecha hasta</label>
+                <input type="date" id="fHasta" />
+              </div>
+              <div class="filter-group">
+                <label for="fEstado">Estado</label>
+                <select id="fEstado">
+                  <option value="">Todos los estados</option>
+                  <option value="pendiente">Pendiente</option>
+                  <option value="en_transito">En tránsito</option>
+                  <option value="entregado">Entregado</option>
+                </select>
+              </div>
+              <div class="filter-actions">
+                <button type="button" class="btn" id="btnLimpiarFiltros">
+                  <span>🗑️</span> Limpiar filtros
+                </button>
+                <button type="button" class="btn blue" id="btnExportarCSV">
+                  <span>📊</span> Exportar CSV
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-wrap" style="margin-top: 10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Cliente</th>
+                <th>Grano</th>
+                <th>Lote</th>
+                <th>Neto (kg)</th>
+                <th>Camión</th>
+                <th>Conductor</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDash"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
+
